@@ -65,6 +65,15 @@ app.use("/api", (_, res) => {
     res.status(404).json({ message: "API endpoint not found." });
 });
 
+// Serve built React frontend in unified single-service deployments (Railway / Fly.io / Docker)
+const frontendBuildPath = path.resolve(__dirname, "..", "..", "frontend", "build");
+if (fs.existsSync(path.join(frontendBuildPath, "index.html"))) {
+    app.use(express.static(frontendBuildPath));
+    app.get("*", (_, res) => {
+        res.sendFile(path.join(frontendBuildPath, "index.html"));
+    });
+}
+
 // Global error handler (handles oversized payloads & unexpected errors cleanly)
 app.use((err, _, res, __) => {
     if (err?.type === "entity.too.large") {
@@ -102,7 +111,7 @@ const start = async () => {
     try {
         const connectionDb = await mongoose.connect(mongoUri);
         console.log(`MONGO Connected DB Host: ${connectionDb.connection.host}`);
-        server.listen(port, () => {
+        server.listen(port, "0.0.0.0", () => {
             console.log(`NexusMeet server listening on port ${port}`);
         });
     } catch (err) {

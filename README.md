@@ -51,10 +51,34 @@ cd ../frontend
 npm run build
 ```
 
-## Deployment Checklist
+## One-Service Deployment (Recommended — No CORS Issues)
+This repo includes a multi-stage [`Dockerfile`](./Dockerfile) that builds the React frontend and serves it directly from the Express + Socket.IO backend on a **single URL** (with `fly.toml` and `railway.json` preconfigured).
+
+### Option A: Railway (no credit card required to start)
+1. Open https://railway.com/new → **Deploy from GitHub repo** → `gauravparihar161/NexusMeet` (`main`).
+2. Railway auto-detects `Dockerfile` and `railway.json`.
+3. Under **Variables**, add:
+   - `MONGODB_URI` = your MongoDB Atlas URI
+   - `GEMINI_API_KEY` = your Gemini API key
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+4. Under **Settings → Networking**, click **Generate Domain**.
+5. Verify `https://<your-domain>/api/v1/health` returns `{"status":"ok","database":"connected","aiConfigured":true}`.
+
+### Option B: Fly.io (persistent WebSockets, Mumbai `bom` region)
+```bash
+# Install flyctl once (PowerShell)
+pwsh -Command "iwr https://fly.io/install.ps1 -useb | iex"
+
+fly auth login
+fly launch --copy-config --no-deploy
+fly secrets set MONGODB_URI="your_mongodb_uri" GEMINI_API_KEY="your_gemini_key"
+fly deploy
+```
+
+### Split Deployment Checklist (optional)
 1. **Rotate credentials** (`MONGODB_URI` password and `GEMINI_API_KEY`) before going live.
-2. **Backend (Render / Railway / Fly.io):** Set `MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `PORT`, and `CORS_ORIGIN=https://your-frontend-domain.com`. Start command: `npm start`.
-3. **Frontend (Vercel / Netlify):** Set `REACT_APP_API_URL=https://your-backend-domain.com`. Build command: `npm run build`, output directory: `build`.
+2. **Backend:** Set `MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `PORT`, and `CORS_ORIGIN=https://your-frontend-domain.com`. Start command: `npm start`.
+3. **Frontend:** Set `REACT_APP_API_URL=https://your-backend-domain.com`. Build command: `npm run build`, output directory: `build`.
 4. **HTTPS required:** Modern browsers require HTTPS in production for camera, mic, screen share, and live speech recognition.
 
 ## Architecture Notes
